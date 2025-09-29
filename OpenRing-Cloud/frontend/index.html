@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; connect-src 'self'; img-src 'self' data: blob:;">
+    <title>OpenRing Cloud Sync</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="js/chart.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-ring"></i>
+                <span>OpenRing Cloud</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#devices" class="nav-link active" data-page="devices">
+                    <i class="fas fa-microchip"></i>
+                    <span data-i18n="nav.devices">设备管理</span>
+                </a>
+                <a href="#files" class="nav-link" data-page="files">
+                    <i class="fas fa-file-archive"></i>
+                    <span data-i18n="nav.files">文件管理</span>
+                </a>
+                <a href="#visualization" class="nav-link" data-page="visualization">
+                    <i class="fas fa-chart-line"></i>
+                    <span data-i18n="nav.visualization">数据可视化</span>
+                </a>
+            </div>
+            <button id="language-toggle" class="language-btn">EN</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Devices Page -->
+            <div id="devices-page" class="page active">
+                <div class="page-header">
+                    <h1 data-i18n="page.devices.title">设备管理</h1>
+                    <button class="btn btn-primary" id="refresh-devices-btn">
+                        <i class="fas fa-sync-alt"></i>
+                        <span data-i18n="devices.refresh">刷新</span>
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-microchip"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="total-devices">0</div>
+                            <div class="stat-label" data-i18n="devices.total">设备总数</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-wifi"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="online-devices">0</div>
+                            <div class="stat-label" data-i18n="devices.online">在线设备</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="total-files">0</div>
+                            <div class="stat-label" data-i18n="devices.files">文件总数</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-hdd"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="total-size">0 B</div>
+                            <div class="stat-label" data-i18n="devices.storage">存储大小</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="devices-container">
+                    <div class="loading" id="devices-loading">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <span data-i18n="devices.loading">加载中...</span>
+                    </div>
+                    <div class="devices-grid" id="devices-grid"></div>
+                </div>
+            </div>
+
+            <!-- Files Page -->
+            <div id="files-page" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="page.files.title">文件管理</h1>
+                    <div class="header-actions">
+                        <select id="device-filter" class="form-select">
+                            <option value="" data-i18n="files.filter.alldevices">所有设备</option>
+                        </select>
+                        <button class="btn btn-primary" id="refresh-files-btn">
+                            <i class="fas fa-sync-alt"></i>
+                            <span data-i18n="files.refresh">刷新</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="files-container">
+                    <div class="loading" id="files-loading">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <span data-i18n="files.loading">加载中...</span>
+                    </div>
+                    <div class="files-table-container">
+                        <table class="files-table" id="files-table">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="files.table.filename">文件名</th>
+                                    <th data-i18n="files.table.user">用户</th>
+                                    <th data-i18n="files.table.device">设备</th>
+                                    <th data-i18n="files.table.filesize">文件大小</th>
+                                    <th data-i18n="files.table.recordtime">记录时间</th>
+                                    <th data-i18n="files.table.uploadtime">上传时间</th>
+                                    <th data-i18n="files.table.actions">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="files-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="files-pagination"></div>
+                </div>
+            </div>
+
+            <!-- Visualization Page -->
+            <div id="visualization-page" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="page.visualization.title">数据可视化</h1>
+                    <div class="header-actions">
+                        <select id="file-selector" class="form-select">
+                            <option value="" data-i18n="visualization.select.placeholder">选择文件进行可视化</option>
+                        </select>
+                        <button class="btn btn-primary" id="load-visualization-btn" disabled>
+                            <i class="fas fa-play"></i>
+                            <span data-i18n="visualization.load">加载数据</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="visualization-content">
+                    <!-- 文件信息卡片 -->
+                    <div id="file-info-card" class="visualization-card" style="display: none;">
+                        <div class="card-header">
+                            <h3><i class="fas fa-info-circle"></i> <span data-i18n="visualization.fileinfo.title">文件信息</span></h3>
+                        </div>
+                        <div class="card-content">
+                            <div id="file-info-content"></div>
+                        </div>
+                    </div>
+
+                    <!-- 数据控制面板 -->
+                    <div id="control-panel" class="visualization-card" style="display: none;">
+                        <div class="card-header">
+                            <h3><i class="fas fa-sliders-h"></i> <span data-i18n="visualization.control.title">数据控制</span></h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="control-row">
+                                <label data-i18n="visualization.control.timerange">时间范围:</label>
+                                <input type="range" id="time-range" min="0" max="100" value="0" class="range-slider">
+                                <span id="time-range-display">0s - 10s</span>
+                            </div>
+                            <div class="control-row">
+                                <label data-i18n="visualization.control.zoom">缩放级别:</label>
+                                <input type="range" id="zoom-level" min="1" max="10" value="1" class="range-slider">
+                                <span id="zoom-display">1x</span>
+                            </div>
+                            <div class="control-row">
+                                <button class="btn btn-sm btn-secondary" id="reset-zoom-btn">
+                                    <i class="fas fa-search-minus"></i>
+                                    <span data-i18n="visualization.control.reset">重置缩放</span>
+                                </button>
+                                <button class="btn btn-sm btn-secondary" id="play-pause-btn">
+                                    <i class="fas fa-play"></i>
+                                    <span data-i18n="visualization.control.play">播放</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 多通道波形图容器 -->
+                    <div id="charts-container" style="display: none;">
+                        <!-- 动态生成的图表将插入这里 -->
+                    </div>
+
+                    <!-- 空状态 -->
+                    <div id="visualization-empty" class="empty-state">
+                        <i class="fas fa-chart-line"></i>
+                        <h3 data-i18n="visualization.empty.title">选择文件开始可视化</h3>
+                        <p data-i18n="visualization.empty.desc">从上方下拉菜单选择要分析的数据文件</p>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div id="visualization-loading" class="loading" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <span data-i18n="visualization.loading">正在解析数据文件...</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/visualization.js"></script>
+</body>
+</html>
