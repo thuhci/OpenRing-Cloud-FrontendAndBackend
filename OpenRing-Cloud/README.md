@@ -1,66 +1,65 @@
 # OpenRing Cloud Sync Service
 
-OpenRing智能戒指云端数据同步服务，提供文件上传、设备管理和数据可视化功能。
+OpenRing smart ring cloud data synchronization service, providing file upload, device management and data visualization functions.
 
-## 项目结构
+## Project Structure
 
 ```
 OpenRing-Cloud/
-├── backend/                 # Node.js后端API服务
-│   ├── config/             # 配置文件
-│   ├── routes/             # API路由
-│   ├── server.js           # 主服务器文件
-│   └── package.json        # 依赖配置
-├── frontend/               # Web前端界面
-├── docs/                   # 项目文档
-├── DEVELOPMENT_PROGRESS.md # 开发进度跟踪
-└── README.md              # 项目说明
+├── backend/                 # Node.js backend API service
+│   ├── config/             # Configuration files
+│   ├── routes/             # API routes
+│   ├── server.js           # Main server file
+│   └── package.json        # Dependencies configuration
+├── frontend/               # Web frontend interface
+├── docs/                   # Project documentation
+└── README.md              # Project description
 ```
 
-## 功能特性
+## Features
 
-### 后端API
-- ✅ 设备注册和管理
-- ✅ 文件上传和下载
-- ✅ 数据库存储（SQLite）
-- ✅ RESTful API设计
-- ✅ 文件类型验证
-- ✅ 错误处理和日志
-- ✅ 健康检查端点
+### Backend API
+- ✅ Device registration and management
+- ✅ File upload and download
+- ✅ Database storage (SQLite)
+- ✅ RESTful API design
+- ✅ File type validation
+- ✅ Error handling and logging
+- ✅ Health check endpoint
 
-### 前端界面
-- 🚧 响应式Web界面
-- 🚧 设备管理页面
-- 🚧 文件管理和下载
-- 🚧 数据可视化图表
+### Frontend Interface
+- 🚧 Responsive Web interface
+- 🚧 Device management page
+- 🚧 File management and download
+- 🚧 Data visualization charts
 
-## 快速开始
+## Quick Start
 
-### 环境要求
+### Environment Requirements
 - Node.js >= 18.0.0
 - npm >= 8.0.0
 
-### 安装和运行
+### Installation and Running
 
-1. **安装依赖**
+1. **Install dependencies**
 ```bash
 cd backend
 npm install
 ```
 
-2. **启动开发服务**
+2. **Start development server**
 ```bash
 npm run dev
 ```
 
-3. **启动生产服务**
+3. **Start production server**
 ```bash
 npm start
 ```
 
-### 环境变量配置
+### Environment Variables Configuration
 
-创建 `.env` 文件：
+Create `.env` file:
 ```env
 NODE_ENV=production
 PORT=3000
@@ -70,142 +69,454 @@ API_SECRET=your-secret-key-here
 ENABLE_AUTH=true
 ```
 
-## API文档
+## Deployment Guide - Alibaba Cloud Linux 3
 
-### 基础信息
-- **Base URL**: `http://localhost:3000/api`
-- **认证方式**: API Key (Header: `X-API-Key`)
+> Applicable for Alibaba Cloud Linux 3 (based on CentOS/RHEL)
 
-### 主要端点
+### One-Click Deployment Script
 
-#### 健康检查
-```
-GET /health
-```
+After SSH connection to Alibaba Cloud server, copy and run the following complete script:
 
-#### 设备管理
-```
-POST /api/devices/register     # 注册设备
-GET  /api/devices              # 获取设备列表
-GET  /api/devices/:deviceId    # 获取设备详情
-PUT  /api/devices/:deviceId    # 更新设备信息
-```
-
-#### 文件管理
-```
-POST /api/files/upload         # 上传文件
-GET  /api/files                # 获取文件列表
-GET  /api/files/download/:fileId # 下载文件
-DELETE /api/files/:fileId      # 删除文件
-```
-
-## 数据格式
-
-### 文件上传
-```javascript
-Content-Type: multipart/form-data
-
-{
-  "file": File,                    // 数据文件
-  "deviceId": "ring_mac_address",  // 设备ID
-  "metadata": {                    // 元数据（可选）
-    "originalPath": "...",
-    "uploadTime": "2024-09-22T14:35:00Z"
-  }
-}
-```
-
-### API响应格式
-```javascript
-{
-  "code": 200,
-  "message": "success",
-  "data": {...},
-  "timestamp": "2024-09-22T14:30:00Z"
-}
-```
-
-## 部署指南
-
-详细部署说明请参考：[docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
-
-### 快速部署到阿里云
-
-1. **服务器准备**
 ```bash
-# 安装Node.js和PM2
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt-get install -y nodejs
-sudo npm install -g pm2
-```
+#!/bin/bash
+set -e
 
-2. **部署应用**
-```bash
-# 克隆项目
-git clone <repository-url>
-cd OpenRing-Cloud/backend
+echo "🚀 Starting deployment of OpenRing Cloud Sync..."
 
-# 安装依赖
+# 1. Update system and install dependencies
+echo "📦 Installing system dependencies..."
+dnf update -y
+dnf install -y curl wget git unzip sqlite
+
+# 2. Install build tools
+echo "🔧 Installing build tools..."
+dnf groupinstall -y 'Development Tools'
+dnf install -y python3
+
+# 3. Install Node.js 18.x
+echo "📦 Installing Node.js 18.x..."
+curl -fsSL https://rpm.nodesource.com/setup_18.x | bash -
+dnf install -y nodejs
+
+# Verify installation
+node --version
+npm --version
+
+# 4. Install PM2
+echo "📦 Installing PM2..."
+npm install -g pm2
+
+# 5. Create deployment directory
+echo "📁 Creating deployment directory..."
+mkdir -p /opt/openring-cloud
+cd /opt/openring-cloud
+
+# 6. Clone code (please replace with your repository URL)
+echo "📥 Cloning code..."
+echo "⚠️  Please manually run: git clone <your-repo-url> ."
+echo "Then continue with the following steps"
+
+# If you've already uploaded the code, you can skip git clone and continue:
+
+# 7. Install backend dependencies
+echo "📦 Installing backend dependencies..."
+cd /opt/openring-cloud/backend
 npm install --production
 
-# 启动服务
-pm2 start server.js --name openring-api
+# Verify key dependencies
+npm list sqlite3
+npm list bcryptjs
+npm list jsonwebtoken
+
+# 8. Generate configuration file
+echo "⚙️  Generating configuration file..."
+JWT_SECRET=$(openssl rand -hex 64)
+API_SECRET=$(openssl rand -hex 32)
+
+cat > .env << EOF
+NODE_ENV=production
+PORT=3000
+HOST=0.0.0.0
+ENABLE_USER_AUTH=true
+JWT_SECRET=${JWT_SECRET}
+ENABLE_AUTH=false
+API_SECRET=${API_SECRET}
+DATABASE_PATH=/opt/openring-cloud/data/openring.db
+UPLOAD_PATH=/opt/openring-cloud/uploads
+TEMP_PATH=/opt/openring-cloud/temp
+MAX_FILE_SIZE=104857600
+LOG_LEVEL=info
+ENABLE_FILE_LOG=true
+LOG_PATH=/opt/openring-cloud/logs
+CORS_ORIGINS=*
+EOF
+
+# Display secrets
+echo ""
+echo "=========================================="
+echo "🔐 Important: Please save the following secrets to a secure location!"
+echo "=========================================="
+echo "JWT_SECRET=${JWT_SECRET}"
+echo "API_SECRET=${API_SECRET}"
+echo "=========================================="
+echo ""
+
+# Set permissions
+chmod 600 .env
+
+# 9. Create necessary directories
+echo "📁 Creating data directories..."
+mkdir -p /opt/openring-cloud/{data,uploads,temp,logs}
+
+# 10. Start application
+echo "🚀 Starting application..."
+cd /opt/openring-cloud/backend
+pm2 start ecosystem.config.js
 pm2 save
 pm2 startup
-```
 
-3. **配置Nginx**
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
+# 11. Configure firewall
+echo "🔥 Configuring firewall..."
+systemctl start firewalld
+systemctl enable firewalld
+firewall-cmd --permanent --add-service=ssh
+firewall-cmd --permanent --add-port=3000/tcp
+firewall-cmd --reload
 
-    location /api/ {
-        proxy_pass http://localhost:3000/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-
-    location / {
-        root /opt/openring/frontend;
-        try_files $uri /index.html;
-    }
-}
-```
-
-## 开发说明
-
-### 项目技术栈
-- **后端**: Node.js + Express + SQLite
-- **前端**: HTML5 + CSS3 + JavaScript + Chart.js
-- **部署**: PM2 + Nginx
-
-### 开发规范
-1. 严格按照技术设计文档实现
-2. 保持API接口格式统一
-3. 完善的错误处理
-4. 详细的日志记录
-
-### 测试
-```bash
-# 健康检查
+# 12. Verify deployment
+echo "✅ Verifying deployment..."
+sleep 3
 curl http://localhost:3000/health
 
-# 设备注册
-curl -X POST http://localhost:3000/api/devices/register \
-  -H "Content-Type: application/json" \
-  -d '{"deviceId":"test_device","deviceName":"Test Ring"}'
-
-# 文件上传测试
-curl -X POST http://localhost:3000/api/files/upload \
-  -F "deviceId=test_device" \
-  -F "file=@test.bin"
+echo ""
+echo "=========================================="
+echo "✅ Deployment completed!"
+echo "=========================================="
+echo "Access URL: http://$(curl -s ifconfig.me):3000"
+echo "Login page: http://$(curl -s ifconfig.me):3000/login.html"
+echo "=========================================="
+echo ""
+echo "⚠️  Don't forget to open port 3000 in Alibaba Cloud console security group!"
 ```
 
-## 许可证
+### Step-by-Step Deployment (Recommended)
+
+If you don't want to use the one-click script, follow these steps for manual deployment:
+
+#### 1. Update system
+```bash
+dnf update -y
+dnf install -y curl wget git unzip sqlite
+```
+
+#### 2. Install build tools
+```bash
+dnf groupinstall -y 'Development Tools'
+dnf install -y python3
+```
+
+#### 3. Install Node.js 18.x
+```bash
+curl -fsSL https://rpm.nodesource.com/setup_18.x | bash -
+dnf install -y nodejs
+
+# Verify
+node --version  # Should show v18.x.x
+npm --version
+```
+
+#### 4. Install PM2
+```bash
+npm install -g pm2
+pm2 --version
+```
+
+#### 5. Deploy code
+```bash
+# Clone to temporary directory
+cd /opt
+git clone https://github.com/thuhci/OpenRing-Cloud-FrontendAndBackend.git temp-openring
+
+# Move to correct location (remove nested OpenRing-Cloud directory)
+mv temp-openring/OpenRing-Cloud /opt/openring-cloud
+rm -rf temp-openring
+
+# Verify directory structure
+ls -la /opt/openring-cloud/
+# Should see backend/ frontend/ etc. directories
+
+# Install dependencies
+cd /opt/openring-cloud/backend
+npm install --production
+
+# Install dotenv (required for loading .env file)
+npm install dotenv
+
+# Verify key dependencies
+npm list sqlite3
+npm list bcryptjs
+npm list jsonwebtoken
+npm list dotenv
+```
+
+#### 6. Configure server.js to load environment variables
+
+```bash
+# Add dotenv configuration at the first line of server.js
+cd /opt/openring-cloud/backend
+sed -i '1i require('\''dotenv'\'').config();' server.js
+
+# Verify
+head -3 server.js
+# Should see the first line: require('dotenv').config();
+```
+
+#### 7. Configure environment variables
+```bash
+cd /opt/openring-cloud/backend
+
+# Generate secrets
+JWT_SECRET=$(openssl rand -hex 64)
+API_SECRET=$(openssl rand -hex 32)
+
+# Create .env file
+cat > .env << EOF
+NODE_ENV=production
+PORT=3000
+HOST=0.0.0.0
+ENABLE_USER_AUTH=true
+JWT_SECRET=${JWT_SECRET}
+ENABLE_AUTH=false
+API_SECRET=${API_SECRET}
+DATABASE_PATH=/opt/openring-cloud/data/openring.db
+UPLOAD_PATH=/opt/openring-cloud/uploads
+TEMP_PATH=/opt/openring-cloud/temp
+MAX_FILE_SIZE=104857600
+LOG_LEVEL=info
+ENABLE_FILE_LOG=true
+LOG_PATH=/opt/openring-cloud/logs
+CORS_ORIGINS=*
+EOF
+
+# Display secrets (save these!)
+echo "=========================================="
+echo "🔐 Please save the following secrets:"
+echo "JWT_SECRET=${JWT_SECRET}"
+echo "API_SECRET=${API_SECRET}"
+echo "=========================================="
+
+# Set permissions
+chmod 600 .env
+```
+
+#### 8. Create directories
+```bash
+mkdir -p /opt/openring-cloud/{data,uploads,temp,logs}
+```
+
+#### 9. Remove frontend CSP restrictions (Important)
+
+```bash
+# Delete CSP meta tag in index.html (otherwise browser will force HTTPS)
+cd /opt/openring-cloud/frontend
+cp index.html index.html.backup
+sed -i '/<meta http-equiv="Content-Security-Policy"/d' index.html
+
+# Verify
+grep "Content-Security-Policy" index.html
+# Should have no output
+```
+
+#### 10. Comment out backend helmet security headers (temporary, for HTTP deployment)
+
+```bash
+cd /opt/openring-cloud/backend
+cp server.js server.js.backup
+sed -i 's/^app\.use(helmet());/\/\/ app.use(helmet());/' server.js
+
+# Verify
+grep "helmet();" server.js
+# Should see commented: // app.use(helmet());
+```
+
+#### 11. Start application
+```bash
+cd /opt/openring-cloud/backend
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup
+# Follow the instructions to execute the returned command
+```
+
+#### 12. Configure firewall
+```bash
+# Start firewall
+systemctl start firewalld
+systemctl enable firewalld
+
+# Open ports
+firewall-cmd --permanent --add-service=ssh
+firewall-cmd --permanent --add-port=3000/tcp
+firewall-cmd --reload
+
+# Verify
+firewall-cmd --list-all
+```
+
+#### 13. Configure Alibaba Cloud security group
+In Alibaba Cloud console, configure security group rules:
+- Inbound rules
+- Port range: 3000/3000
+- Authorization object: 0.0.0.0/0
+- Protocol: TCP
+
+#### 14. Verify deployment
+```bash
+# Check service status
+pm2 status
+
+# Check health status
+curl http://localhost:3000/health
+
+# View logs
+pm2 logs openring-cloud --lines 20
+```
+
+#### 15. Register first user
+```bash
+# Method 1: Browser access
+# http://your-server-IP:3000/login.html
+
+# Method 2: Command line
+curl -X POST http://localhost:3000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@yourdomain.com","password":"your-password"}'
+```
+
+### Optional: Install Nginx
+
+```bash
+# 1. Install Nginx
+dnf install -y nginx
+
+# 2. Create configuration
+cat > /etc/nginx/conf.d/openring-cloud.conf << 'EOF'
+server {
+    listen 80;
+    server_name _;
+    
+    location / {
+        root /opt/openring-cloud/frontend;
+        try_files $uri $uri/ /index.html;
+    }
+    
+    location /api/ {
+        proxy_pass http://localhost:3000/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        client_max_body_size 100M;
+    }
+    
+    location /health {
+        proxy_pass http://localhost:3000/health;
+    }
+}
+EOF
+
+# 3. Test configuration
+nginx -t
+
+# 4. Start Nginx
+systemctl start nginx
+systemctl enable nginx
+
+# 5. Open port 80
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-service=https
+firewall-cmd --reload
+
+# 6. Open ports 80 and 443 in Alibaba Cloud security group
+```
+
+### Common Commands
+
+```bash
+# View application status
+pm2 status
+
+# View logs
+pm2 logs openring-cloud
+
+# Restart application
+pm2 restart openring-cloud
+
+# View users
+sqlite3 /opt/openring-cloud/data/openring.db "SELECT email, role FROM users;"
+
+# View firewall status
+firewall-cmd --list-all
+```
+
+### Troubleshooting
+
+**Issue 1: npm install failed**
+```bash
+# Ensure build tools are installed
+dnf groupinstall -y 'Development Tools'
+dnf install -y python3
+
+# Retry
+cd /opt/openring-cloud/backend
+rm -rf node_modules
+npm install --production
+```
+
+**Issue 2: Cannot access port 3000**
+```bash
+# Check firewall
+firewall-cmd --list-all
+
+# Check Alibaba Cloud security group (in console)
+# Ensure port 3000 is open
+
+# Check if application is running
+pm2 status
+netstat -tlnp | grep 3000
+```
+
+**Issue 3: Database error**
+```bash
+# Check directory permissions
+ls -la /opt/openring-cloud/data/
+
+# Check environment variables
+cat /opt/openring-cloud/backend/.env
+
+# View logs
+pm2 logs openring-cloud --err
+```
+
+### Access URLs
+
+- Web interface: `http://your-server-IP:3000`
+- Login page: `http://your-server-IP:3000/login.html`
+- API: `http://your-server-IP:3000/api`
+- Health check: `http://your-server-IP:3000/health`
+
+After configuring Nginx:
+- Web interface: `http://your-server-IP`
+- Login page: `http://your-server-IP/login.html`
+
+---
+
+**Detailed documentation**: Refer to CentOS section in [DEPLOYMENT.md](DEPLOYMENT.md)
+
+## License
 
 MIT License
 
-## 相关项目
+## Related Projects
 
-- [OpenRing Android App](../OpenRing/) - Android客户端应用
+- [OpenRing Android App](../OpenRing/) - Android client application
