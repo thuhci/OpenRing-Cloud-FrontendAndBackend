@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs-extra');
 const moment = require('moment');
 const { v4: uuidv4 } = require('uuid');
+const archiver = require('archiver');
 const router = express.Router();
 
 /**
@@ -451,6 +452,21 @@ router.delete('/:fileId', async (req, res) => {
             });
         }
 
+        // 权限检查：普通用户只能删除自己的文件
+        if (req.user && req.user.role !== 'admin') {
+            if (file.owner_user_id !== req.user.userId) {
+                return res.status(403).json({
+                    code: 403,
+                    message: 'Permission denied',
+                    error: {
+                        errorCode: 1003,
+                        details: 'You can only delete your own files'
+                    },
+                    timestamp: new Date().toISOString()
+                });
+            }
+        }
+
         // 删除物理文件
         if (await fs.pathExists(file.file_path)) {
             await fs.unlink(file.file_path);
@@ -484,6 +500,243 @@ router.delete('/:fileId', async (req, res) => {
             },
             timestamp: new Date().toISOString()
         });
+    }
+});
+
+/**
+ * POST /api/files/batch-delete
+ * 批量删除文件
+ */
+router.post('/batch-delete', async (req, res) => {
+    try {
+        const { fileIds } = req.body;
+        const db = req.app.get('db');
+
+        // 验证输入
+        if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
+            return res.status(400).json({
+                code: 400,
+                message: 'Invalid request',
+                error: {
+                    errorCode: 1001,
+                    details: 'fileIds must be a non-empty array'
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        // 限制批量操作数量
+        if (fileIds.length > 30) {
+            return res.status(400).json({
+                code: 400,
+                message: 'Too many files',
+                error: {
+                    errorCode: 1001,
+                    details: 'Maximum 30 files can be deleted at once'
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        let deleted = 0;
+        let failed = 0;
+        const errors = [];
+        const deviceIdsToUpdate = new Set();
+
+        // 逐个删除文件
+        for (const fileId of fileIds) {
+            try {
+                const file = await db.get('SELECT * FROM files WHERE file_id = ?', [fileId]);
+
+                if (!file) {
+                    failed++;
+                    errors.push({ fileId, reason: 'File not found' });
+                    continue;
+                }
+
+                // 权限检查：普通用户只能删除自己的文件
+                if (req.user && req.user.role !== 'admin') {
+                    if (file.owner_user_id !== req.user.userId) {
+                        failed++;
+                        errors.push({ fileId, reason: 'Permission denied' });
+                        continue;
+                    }
+                }
+
+                // 删除物理文件
+                if (await fs.pathExists(file.file_path)) {
+                    await fs.unlink(file.file_path);
+                }
+
+                // 删除数据库记录
+                await db.run('DELETE FROM files WHERE file_id = ?', [fileId]);
+
+                // 删除解析数据
+                await db.run('DELETE FROM parsed_data WHERE file_id = ?', [fileId]);
+
+                // 记录需要更新统计的设备
+                deviceIdsToUpdate.add(file.device_id);
+
+                deleted++;
+                console.log(`File deleted: ${file.file_name}`);
+
+            } catch (error) {
+                console.error(`Error deleting file ${fileId}:`, error);
+                failed++;
+                errors.push({ fileId, reason: error.message });
+            }
+        }
+
+        // 更新所有相关设备的统计信息
+        for (const deviceId of deviceIdsToUpdate) {
+            await updateDeviceStats(db, deviceId);
+        }
+
+        res.json({
+            code: 200,
+            message: `Batch deletion completed: ${deleted} succeeded, ${failed} failed`,
+            data: {
+                deleted,
+                failed,
+                errors: failed > 0 ? errors : undefined
+            },
+            timestamp: new Date().toISOString()
+        });
+
+    } catch (error) {
+        console.error('Batch deletion error:', error);
+        res.status(500).json({
+            code: 500,
+            message: 'Batch deletion failed',
+            error: {
+                errorCode: 1004,
+                details: error.message
+            },
+            timestamp: new Date().toISOString()
+        });
+    }
+});
+
+/**
+ * POST /api/files/batch-download
+ * 批量下载文件（打包为ZIP）
+ */
+router.post('/batch-download', async (req, res) => {
+    try {
+        const { fileIds } = req.body;
+        const db = req.app.get('db');
+
+        // 验证输入
+        if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
+            return res.status(400).json({
+                code: 400,
+                message: 'Invalid request',
+                error: {
+                    errorCode: 1001,
+                    details: 'fileIds must be a non-empty array'
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        // 限制批量操作数量
+        if (fileIds.length > 30) {
+            return res.status(400).json({
+                code: 400,
+                message: 'Too many files',
+                error: {
+                    errorCode: 1001,
+                    details: 'Maximum 30 files can be downloaded at once'
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        // 查询所有文件信息
+        const files = [];
+        for (const fileId of fileIds) {
+            const file = await db.get('SELECT * FROM files WHERE file_id = ?', [fileId]);
+
+            if (file) {
+                // 权限检查：普通用户只能下载自己的文件
+                if (req.user && req.user.role !== 'admin') {
+                    if (file.owner_user_id !== req.user.userId) {
+                        continue; // 跳过无权限的文件
+                    }
+                }
+
+                // 检查物理文件是否存在
+                if (await fs.pathExists(file.file_path)) {
+                    files.push(file);
+                }
+            }
+        }
+
+        if (files.length === 0) {
+            return res.status(404).json({
+                code: 404,
+                message: 'No valid files found',
+                error: {
+                    errorCode: 1002,
+                    details: 'None of the requested files exist or you have no permission'
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        // 生成ZIP文件名
+        const timestamp = moment().format('YYYYMMDD_HHmmss');
+        const zipFileName = `openring_files_${timestamp}.zip`;
+
+        // 设置响应头
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="${zipFileName}"`);
+
+        // 创建archiver实例
+        const archive = archiver('zip', {
+            zlib: { level: 6 } // 压缩级别 (0-9)
+        });
+
+        // 监听错误
+        archive.on('error', (err) => {
+            console.error('Archive error:', err);
+            res.status(500).json({
+                code: 500,
+                message: 'Archive creation failed',
+                error: {
+                    errorCode: 1004,
+                    details: err.message
+                },
+                timestamp: new Date().toISOString()
+            });
+        });
+
+        // 将archive输出流连接到响应
+        archive.pipe(res);
+
+        // 添加文件到压缩包
+        for (const file of files) {
+            archive.file(file.file_path, { name: file.file_name });
+        }
+
+        // 完成压缩
+        await archive.finalize();
+
+        console.log(`Batch download: ${files.length} files packaged as ${zipFileName}`);
+
+    } catch (error) {
+        console.error('Batch download error:', error);
+        if (!res.headersSent) {
+            res.status(500).json({
+                code: 500,
+                message: 'Batch download failed',
+                error: {
+                    errorCode: 1004,
+                    details: error.message
+                },
+                timestamp: new Date().toISOString()
+            });
+        }
     }
 });
 

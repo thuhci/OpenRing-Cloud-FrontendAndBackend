@@ -14,6 +14,7 @@ class OpenRingApp {
         this.fileLimit = 20;
         this.currentUser = null;
         this.authToken = null;
+        this.selectedFileIds = new Set(); // 选中的文件ID集合
 
         this.init();
     }
@@ -295,6 +296,38 @@ class OpenRingApp {
             });
         }
 
+        // 全选/取消全选复选框
+        const selectAllCheckbox = document.getElementById('select-all-checkbox');
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', (e) => {
+                this.toggleSelectAll(e.target.checked);
+            });
+        }
+
+        // 批量下载按钮
+        const batchDownloadBtn = document.getElementById('batch-download-btn');
+        if (batchDownloadBtn) {
+            batchDownloadBtn.addEventListener('click', () => {
+                this.batchDownloadFiles();
+            });
+        }
+
+        // 批量删除按钮
+        const batchDeleteBtn = document.getElementById('batch-delete-btn');
+        if (batchDeleteBtn) {
+            batchDeleteBtn.addEventListener('click', () => {
+                this.batchDeleteFiles();
+            });
+        }
+
+        // 取消选择按钮
+        const clearSelectionBtn = document.getElementById('clear-selection-btn');
+        if (clearSelectionBtn) {
+            clearSelectionBtn.addEventListener('click', () => {
+                this.clearSelection();
+            });
+        }
+
         // 事件委托：处理动态生成的按钮
         document.addEventListener('click', (e) => {
             // 下载按钮
@@ -303,6 +336,14 @@ class OpenRingApp {
                 const fileId = btn.dataset.fileId;
                 const fileName = btn.dataset.fileName;
                 this.downloadFile(fileId, fileName);
+            }
+
+            // 删除按钮（单文件删除）
+            else if (e.target.closest('.delete-btn')) {
+                const btn = e.target.closest('.delete-btn');
+                const fileId = btn.dataset.fileId;
+                const fileName = btn.dataset.fileName;
+                this.deleteFile(fileId, fileName);
             }
 
             // 可视化按钮
@@ -320,6 +361,19 @@ class OpenRingApp {
                 if (page && page > 0) {
                     this.goToPage(page);
                 }
+            }
+        });
+
+        // 文件复选框变化（事件委托）
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('file-checkbox')) {
+                const fileId = e.target.dataset.fileId;
+                if (e.target.checked) {
+                    this.selectedFileIds.add(fileId);
+                } else {
+                    this.selectedFileIds.delete(fileId);
+                }
+                this.updateBatchActionsBar();
             }
         });
     }
@@ -492,7 +546,7 @@ class OpenRingApp {
         if (this.files.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="8" class="empty-state">
+                    <td colspan="9" class="empty-state">
                         <i class="fas fa-file-archive"></i>
                         <p>暂无文件数据</p>
                     </td>
@@ -501,8 +555,13 @@ class OpenRingApp {
             return;
         }
 
-        tbody.innerHTML = this.files.map(file => `
+        tbody.innerHTML = this.files.map(file => {
+            const isChecked = this.selectedFileIds.has(file.fileId);
+            return `
             <tr>
+                <td class="checkbox-cell">
+                    <input type="checkbox" class="file-checkbox" data-file-id="${file.fileId}" ${isChecked ? 'checked' : ''}>
+                </td>
                 <td class="filename-cell" title="${this.escapeHtml(file.fileName)}">${this.escapeHtml(file.fileName)}</td>
                 <td>
                     <div class="user-info">
@@ -523,9 +582,17 @@ class OpenRingApp {
                         <i class="fas fa-chart-line"></i>
                         <span data-i18n="files.action.visualize">可视化</span>
                     </button>
+                    <button class="btn btn-sm btn-danger delete-btn" data-file-id="${file.fileId}" data-file-name="${this.escapeHtml(file.fileName)}">
+                        <i class="fas fa-trash-alt"></i>
+                        <span data-i18n="files.action.delete">删除</span>
+                    </button>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
+
+        // 更新批量操作工具栏
+        this.updateBatchActionsBar();
     }
 
     renderPagination() {
@@ -693,6 +760,236 @@ class OpenRingApp {
     showError(message) {
         // 简单的错误提示，可以后续改为更好的UI
         alert(`错误: ${message}`);
+    }
+
+    // ========== 新增功能：批量操作和单文件删除 ==========
+
+    /**
+     * 单文件删除
+     */
+    async deleteFile(fileId, fileName) {
+        // 二次确认
+        const confirmed = confirm(`确定要删除文件 "${fileName}" 吗？\n\n此操作不可撤销！`);
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const response = await this.apiCall(`/files/${fileId}`, {
+                method: 'DELETE'
+            });
+
+            if (!response || !response.ok) {
+                throw new Error('删除文件失败');
+            }
+
+            const data = await response.json();
+            if (data.code === 200) {
+                alert('文件删除成功');
+                // 刷新文件列表
+                await this.loadFiles();
+            } else {
+                throw new Error(data.message || '删除文件失败');
+            }
+        } catch (error) {
+            console.error('Delete file error:', error);
+            this.showError(`删除文件失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 更新批量操作工具栏
+     */
+    updateBatchActionsBar() {
+        const batchActionsBar = document.getElementById('batch-actions-bar');
+        const selectedCount = document.getElementById('selected-count');
+        const selectAllCheckbox = document.getElementById('select-all-checkbox');
+
+        if (this.selectedFileIds.size > 0) {
+            batchActionsBar.style.display = 'flex';
+            selectedCount.textContent = this.selectedFileIds.size;
+        } else {
+            batchActionsBar.style.display = 'none';
+        }
+
+        // 更新全选复选框状态
+        if (selectAllCheckbox) {
+            const currentPageFileIds = this.files.map(f => f.fileId);
+            const allCurrentPageSelected = currentPageFileIds.length > 0 &&
+                currentPageFileIds.every(id => this.selectedFileIds.has(id));
+            selectAllCheckbox.checked = allCurrentPageSelected;
+            selectAllCheckbox.indeterminate =
+                this.selectedFileIds.size > 0 && !allCurrentPageSelected;
+        }
+    }
+
+    /**
+     * 全选/取消全选
+     */
+    toggleSelectAll(checked) {
+        if (checked) {
+            // 全选当前页的所有文件
+            this.files.forEach(file => {
+                this.selectedFileIds.add(file.fileId);
+            });
+        } else {
+            // 取消选择当前页的所有文件
+            this.files.forEach(file => {
+                this.selectedFileIds.delete(file.fileId);
+            });
+        }
+
+        // 重新渲染以更新复选框状态
+        this.renderFiles();
+    }
+
+    /**
+     * 清除所有选择
+     */
+    clearSelection() {
+        this.selectedFileIds.clear();
+        this.renderFiles();
+    }
+
+    /**
+     * 批量删除文件
+     */
+    async batchDeleteFiles() {
+        const selectedCount = this.selectedFileIds.size;
+
+        if (selectedCount === 0) {
+            alert('请先选择要删除的文件');
+            return;
+        }
+
+        // 检查是否超过限制
+        if (selectedCount > 30) {
+            alert(`一次最多只能删除30个文件，您选择了${selectedCount}个文件`);
+            return;
+        }
+
+        // 二次确认
+        const fileNames = this.files
+            .filter(f => this.selectedFileIds.has(f.fileId))
+            .map(f => f.fileName)
+            .slice(0, 5);
+
+        const displayNames = fileNames.join('\n');
+        const moreCount = selectedCount > 5 ? `\n... 还有 ${selectedCount - 5} 个文件` : '';
+
+        const confirmed = confirm(
+            `确定要删除以下 ${selectedCount} 个文件吗？\n\n${displayNames}${moreCount}\n\n此操作不可撤销！`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const fileIds = Array.from(this.selectedFileIds);
+
+            const response = await this.apiCall('/files/batch-delete', {
+                method: 'POST',
+                body: JSON.stringify({ fileIds })
+            });
+
+            if (!response || !response.ok) {
+                throw new Error('批量删除失败');
+            }
+
+            const data = await response.json();
+            if (data.code === 200) {
+                const { deleted, failed } = data.data;
+                alert(`批量删除完成！\n成功：${deleted} 个\n失败：${failed} 个`);
+
+                // 清除选择并刷新列表
+                this.clearSelection();
+                await this.loadFiles();
+            } else {
+                throw new Error(data.message || '批量删除失败');
+            }
+        } catch (error) {
+            console.error('Batch delete error:', error);
+            this.showError(`批量删除失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 批量下载文件
+     */
+    async batchDownloadFiles() {
+        const selectedCount = this.selectedFileIds.size;
+
+        if (selectedCount === 0) {
+            alert('请先选择要下载的文件');
+            return;
+        }
+
+        // 检查是否超过限制
+        if (selectedCount > 30) {
+            alert(`一次最多只能下载30个文件，您选择了${selectedCount}个文件`);
+            return;
+        }
+
+        try {
+            const fileIds = Array.from(this.selectedFileIds);
+
+            // 显示loading提示
+            const originalText = document.getElementById('batch-download-btn').innerHTML;
+            document.getElementById('batch-download-btn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> 打包中...';
+            document.getElementById('batch-download-btn').disabled = true;
+
+            const response = await this.apiCall('/files/batch-download', {
+                method: 'POST',
+                body: JSON.stringify({ fileIds })
+            });
+
+            if (!response || !response.ok) {
+                throw new Error('批量下载失败');
+            }
+
+            // 获取ZIP文件的blob
+            const blob = await response.blob();
+
+            // 从响应头获取文件名
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = `openring_files_${new Date().getTime()}.zip`;
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename="(.+)"/);
+                if (match) filename = match[1];
+            }
+
+            // 创建下载链接
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.style.display = 'none';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // 释放blob URL
+            window.URL.revokeObjectURL(url);
+
+            alert(`成功打包 ${selectedCount} 个文件！`);
+
+            // 恢复按钮状态
+            document.getElementById('batch-download-btn').innerHTML = originalText;
+            document.getElementById('batch-download-btn').disabled = false;
+
+        } catch (error) {
+            console.error('Batch download error:', error);
+            this.showError(`批量下载失败: ${error.message}`);
+
+            // 恢复按钮状态
+            const btn = document.getElementById('batch-download-btn');
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-download"></i> <span>批量下载</span>';
+                btn.disabled = false;
+            }
+        }
     }
 }
 

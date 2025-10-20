@@ -53,9 +53,18 @@ const translations = {
         'files.table.uploadtime': '上传时间',
         'files.table.actions': '操作',
         'files.action.download': '下载',
+        'files.action.delete': '删除',
         'files.action.visualize': '可视化',
         'files.empty.title': '暂无文件数据',
         'files.user.unknown': '未知用户',
+        'files.loading': '加载中...',
+
+        // Batch operations
+        'files.batch.selected': '已选择',
+        'files.batch.files': '个文件',
+        'files.batch.download': '批量下载',
+        'files.batch.delete': '批量删除',
+        'files.batch.clear': '取消选择',
 
         // Data visualization
         'visualization.select.placeholder': '选择文件进行可视化',
@@ -135,9 +144,18 @@ const translations = {
         'files.table.uploadtime': 'Upload Time',
         'files.table.actions': 'Actions',
         'files.action.download': 'Download',
+        'files.action.delete': 'Delete',
         'files.action.visualize': 'Visualize',
         'files.empty.title': 'No Files',
         'files.user.unknown': 'Unknown User',
+        'files.loading': 'Loading...',
+
+        // Batch operations
+        'files.batch.selected': 'Selected',
+        'files.batch.files': 'file(s)',
+        'files.batch.download': 'Batch Download',
+        'files.batch.delete': 'Batch Delete',
+        'files.batch.clear': 'Clear Selection',
 
         // Data visualization
         'visualization.select.placeholder': 'Select file for visualization',

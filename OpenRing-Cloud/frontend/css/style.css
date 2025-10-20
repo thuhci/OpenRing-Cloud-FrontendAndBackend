@@ -790,8 +790,95 @@ body {
 }
 
 /* Remove data type column, expand filename column */
-.files-table th:first-child,
-.files-table td:first-child {
+.files-table th:nth-child(2),
+.files-table td:nth-child(2) {
     width: 30%;
     min-width: 300px;
+}
+
+/* Batch Actions Bar */
+.batch-actions-bar {
+    background: var(--primary-color);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: var(--radius-lg);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-md);
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.batch-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.batch-info strong {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.batch-buttons {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.batch-buttons .btn {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.batch-buttons .btn:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-danger {
+    background-color: var(--error-color);
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #b91c1c;
+}
+
+/* Checkbox Cell */
+.checkbox-cell {
+    width: 40px;
+    text-align: center;
+}
+
+.checkbox-cell input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+/* Responsive adjustments for batch actions */
+@media (max-width: 768px) {
+    .batch-actions-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .batch-info {
+        justify-content: center;
+    }
+
+    .batch-buttons {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .batch-buttons .btn {
+        flex: 1;
+    }
 }
